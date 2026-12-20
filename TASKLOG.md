@@ -100,7 +100,8 @@ Still unread: config reference chars 0-40k, deploy page `#logs` (audit event sch
 | G9 | open | No VPC endpoints for sts/logs/ecr/kms/ssm/ecs/bedrock control plane; only bedrock-runtime and secretsmanager. | `network-stack.ts` |
 | G10 | open | OIDC client secret passed via CDK context (plaintext in cdk.context.json and template). | `bin/app.ts` |
 | G11 | open | `gateway.yaml` list/boolean settings can't come from `${VAR}`; IdP profile switching needs the entrypoint `sed` pattern. | `gateway/entrypoint.sh` |
-| G12 | open | No tests in `cdk/` (Jest configured, no test dir) and no cdk-nag. | `cdk/package.json` |
+| G12 | done | Added `cdk/test/` with one snapshot-free Jest assertion test per stack (28 tests), plus cdk-nag `AwsSolutions` and `NIST.800.53.R5` packs on synth. Current findings are acknowledged with reasons in `cdk/lib/compliance.ts`. | `cdk/test/`, `cdk/lib/compliance.ts` |
+| G13 | open | Hardening findings from the 0.1 cdk-nag baseline that no existing plan step covers: Lambda custom-resource runtime/VPC/DLQ/concurrency, VPC flow logs and default-SG lockdown, builder EBS encryption/monitoring, Secrets Manager rotation, RDS enhanced monitoring/AWS Backup/IAM auth. Each acknowledgment in `compliance.ts` records the reason and its finding. | `cdk/lib/compliance.ts`, all stacks |
 
 Plan: see [PLAN.md](PLAN.md).
 

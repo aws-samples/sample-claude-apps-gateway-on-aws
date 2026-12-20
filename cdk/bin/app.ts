@@ -8,6 +8,7 @@ import { BuildMachineStack } from '../lib/build-machine-stack';
 import { GatewayStack } from '../lib/gateway-stack';
 import { AdminConsoleStack } from '../lib/admin-console-stack';
 import { VpnStack } from '../lib/vpn-stack';
+import { applyComplianceChecks, applyComplianceSuppressions } from '../lib/compliance';
 
 const app = new cdk.App();
 
@@ -100,7 +101,7 @@ const gateway = new GatewayStack(app, 'ClaudeGatewayStack', {
   gatewayImageUri: buildMachine.gatewayImageUri,
 });
 
-new AdminConsoleStack(app, 'ClaudeGatewayAdminConsoleStack', {
+const adminConsole = new AdminConsoleStack(app, 'ClaudeGatewayAdminConsoleStack', {
   env,
   vpc: network.vpc,
   adminConsoleSecurityGroup: network.adminConsoleSecurityGroup,
@@ -120,8 +121,19 @@ new AdminConsoleStack(app, 'ClaudeGatewayAdminConsoleStack', {
 // repo already requires -- see vpn-stack.ts for the full rationale and
 // docs/02-deploy.md for how to download and import the generated .ovpn
 // profile into AWS's OpenVPN client.
-new VpnStack(app, 'ClaudeGatewayVpnStack', {
+const vpn = new VpnStack(app, 'ClaudeGatewayVpnStack', {
   env,
   vpc: network.vpc,
   privateSubnets: network.privateSubnets,
+});
+
+applyComplianceChecks(app);
+applyComplianceSuppressions({
+  network,
+  database,
+  secrets,
+  buildMachine,
+  gateway,
+  adminConsole,
+  vpn,
 });

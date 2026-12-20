@@ -14,6 +14,7 @@ CDK commands run from `cdk/`. The CDK app executes through `ts-node`, so a separ
 
 ```bash
 cd cdk
+nvm use 26             # Switch to currently Active node.js version
 npm install
 npm run build          # tsc
 npm run watch          # tsc -w
@@ -29,7 +30,7 @@ npx cdk deploy --all \
   -c adminOktaGroupName=claude-gateway-admins
 ```
 
-`npm test` invokes Jest, but no CDK tests are checked in yet. `oidcIssuer`, `oidcClientId`, and `oidcClientSecret` are required at synth/deploy time. Context values are written to `cdk.context.json`; do not commit real secrets there.
+`npm test` runs the Jest assertion suite in `cdk/test/` (one file per stack, no snapshots). `oidcIssuer`, `oidcClientId`, and `oidcClientSecret` are required at synth/deploy time. Context values are written to `cdk.context.json`; do not commit real secrets there.
 
 Admin console local run (from `admin-console/`, with the gateway already reachable):
 
@@ -57,6 +58,6 @@ Container validation follows `CONTRIBUTING.md`: build the changed image, run it,
 
 - Keep `README.md` and numbered `docs/` guides in sync with behavioral changes; a code-only change is incomplete here.
 - `PLAN.md` and `TASKLOG.md` are forward-looking notes, not the deployed architecture. Verify current behavior against code, README, and `docs/`.
-- Before PRs, run the CDK type check and synth with placeholder context, and boot-test any changed container. Do not commit `.ovpn`, `.pem`, `.key`, `cdk.context.json`, or `cdk.out/`.
+- Before PRs, run `npm test`, the CDK type check and synth with placeholder context, and boot-test any changed container. Do not commit `.ovpn`, `.pem`, `.key`, `cdk.context.json`, or `cdk.out/`.
 - Before implementing a new feature create and enter an appropriately named git branch.
 - Update documentation and the steering files after every finished feature or change. 

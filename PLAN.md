@@ -1,6 +1,6 @@
 # Implementation plan: regulated-FS deployment of the Claude apps gateway
 
-Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **proposal, not started.**
+Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **in progress; 0.1 done.**
 
 ## Target and constraints
 
@@ -42,6 +42,7 @@ Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK s
 These steps come from the regulatory target rather than from a tasklog category, but the later sections depend on them.
 
 **0.1 Add a test harness and compliance checks.**
+- **Status:** done. 28 tests across 7 stacks; cdk-nag baseline acknowledged in `cdk/lib/compliance.ts`.
 - **Change:** add `cdk/test/` with a Jest snapshot-free assertion test per stack.
 - **Change:** add `cdk-nag` with the `AwsSolutions` and `NIST.800.53.R5` packs, run on `cdk synth`, with documented suppressions only.
 - **Verify:** `npm test` passes, and `npx cdk synth` reports nag findings as a list we triage once.
