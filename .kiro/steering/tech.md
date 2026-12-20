@@ -14,7 +14,6 @@ CDK commands run from `cdk/`. The CDK app executes through `ts-node`, so a separ
 
 ```bash
 cd cdk
-nvm use 26             # Switch to currently Active node.js version
 npm install
 npm run build          # tsc
 npm run watch          # tsc -w
