@@ -1,6 +1,11 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { VpnStack } from '../lib/vpn-stack';
-import { FixtureStack, TEST_ENV, createTestApp } from './helpers';
+import {
+  FixtureStack,
+  TEST_ENV,
+  createTestApp,
+  expectLambdaRuntime,
+} from './helpers';
 
 describe('VpnStack', () => {
   const app = createTestApp();
@@ -36,5 +41,10 @@ describe('VpnStack', () => {
   test('stores the generated client profile in Secrets Manager', () => {
     template.resourceCountIs('AWS::SecretsManager::Secret', 1);
     template.hasOutput('VpnClientProfileSecretArn', {});
+  });
+
+  test('runs both VPN custom-resource handlers on Node.js 26', () => {
+    expectLambdaRuntime(template, 'CertGeneratorFunction');
+    expectLambdaRuntime(template, 'ProfileAssemblerFunction');
   });
 });

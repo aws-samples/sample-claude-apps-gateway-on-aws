@@ -66,7 +66,7 @@ export class VpnStack extends cdk.Stack {
     clientProfileSecret.grantWrite(certGeneratorRole);
 
     const certGeneratorFunction = new nodejsLambda.NodejsFunction(this, 'CertGeneratorFunction', {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       entry: path.join(__dirname, 'lambda', 'vpn-cert-generator.ts'),
       handler: 'handler',
       role: certGeneratorRole,
@@ -150,7 +150,7 @@ export class VpnStack extends cdk.Stack {
     clientProfileSecret.grantWrite(profileAssemblerRole);
 
     const profileAssemblerFunction = new nodejsLambda.NodejsFunction(this, 'ProfileAssemblerFunction', {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       entry: path.join(__dirname, 'lambda', 'vpn-profile-assembler.ts'),
       handler: 'handler',
       role: profileAssemblerRole,

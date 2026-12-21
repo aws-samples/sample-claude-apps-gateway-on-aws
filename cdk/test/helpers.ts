@@ -2,6 +2,7 @@ import * as cdk from 'aws-cdk-lib';
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
+import { Template } from 'aws-cdk-lib/assertions';
 import { GatewaySecrets } from '../lib/secrets-stack';
 
 // Fixed, fake environment for every test. Using a concrete account and
@@ -11,6 +12,24 @@ export const TEST_ENV = { account: '123456789012', region: 'us-east-2' };
 
 export function createTestApp(): cdk.App {
   return new cdk.App();
+}
+
+/**
+ * Assert the runtime of one app-owned Lambda. Provider-framework Lambdas
+ * share these stacks and are deliberately not included: their runtime is
+ * selected by CDK, not by this repository.
+ */
+export function expectLambdaRuntime(
+  template: Template,
+  logicalIdPrefix: string,
+  expectedRuntime = 'nodejs26.x',
+): void {
+  const matches = Object.entries(
+    template.findResources('AWS::Lambda::Function'),
+  ).filter(([logicalId]) => logicalId.startsWith(logicalIdPrefix));
+
+  expect(matches).toHaveLength(1);
+  expect(matches[0][1].Properties.Runtime).toBe(expectedRuntime);
 }
 
 /**

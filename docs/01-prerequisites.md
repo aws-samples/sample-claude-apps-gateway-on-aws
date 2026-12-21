@@ -4,7 +4,7 @@ Before deploying, you need:
 
 - An AWS account with permission to create VPCs, ECS Express Mode services, Aurora clusters, IAM roles, and Secrets Manager secrets.
 - [Amazon Bedrock model access](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html) granted for the Anthropic Claude models you intend to use, in the region you deploy to.
-- Node.js 20+ and the AWS CDK CLI (`npm install -g aws-cdk`) on your machine.
+- Node.js 26 (selected by `cdk/.nvmrc` under nvm) and the AWS CDK CLI (`npm install -g aws-cdk`) on your machine.
 - Docker, running locally (CDK builds and pushes the gateway and admin console container images as part of `cdk deploy`).
 - An Okta tenant where you can create an OIDC application and a group, described below.
 - The AWS CLI, configured with credentials for the target account.

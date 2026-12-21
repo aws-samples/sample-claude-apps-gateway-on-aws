@@ -47,7 +47,7 @@ const lambdaBaseline: cdk.Acknowledgment[] = [
   {
     id: 'AwsSolutions::AwsSolutions-L1',
     reason:
-      'Lambda runtime follows the repo-wide Node.js 20 baseline. Runtime/hardening review is tracked in TASKLOG G13.',
+      'Lambda runtime follows the repo-wide Node.js 26 baseline. Remaining runtime/hardening review is tracked in TASKLOG G13.',
   },
   {
     id: 'NIST.800.53.R5::NIST.800.53.R5-LambdaConcurrency',

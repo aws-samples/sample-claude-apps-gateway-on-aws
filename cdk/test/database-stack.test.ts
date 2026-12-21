@@ -1,6 +1,11 @@
 import { Template } from 'aws-cdk-lib/assertions';
 import { DatabaseStack } from '../lib/database-stack';
-import { FixtureStack, TEST_ENV, createTestApp } from './helpers';
+import {
+  FixtureStack,
+  TEST_ENV,
+  createTestApp,
+  expectLambdaRuntime,
+} from './helpers';
 
 describe('DatabaseStack', () => {
   const app = createTestApp();
@@ -38,5 +43,9 @@ describe('DatabaseStack', () => {
     template.resourceCountIs('AWS::SecretsManager::Secret', 2);
     template.resourceCountIs('AWS::Lambda::Function', 2);
     template.resourceCountIs('AWS::CloudFormation::CustomResource', 1);
+  });
+
+  test('runs the postgres URL combiner on Node.js 26', () => {
+    expectLambdaRuntime(template, 'PostgresUrlCombinerFunction');
   });
 });

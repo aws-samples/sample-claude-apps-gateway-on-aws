@@ -208,7 +208,7 @@ export class AdminConsoleStack extends cdk.Stack {
     }));
 
     const urlFixerFunction = new nodejsLambda.NodejsFunction(this, 'AdminConsoleUrlFixerFunction', {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       entry: path.join(__dirname, 'lambda', 'admin-console-url-fixer.ts'),
       handler: 'handler',
       role: urlFixerRole,

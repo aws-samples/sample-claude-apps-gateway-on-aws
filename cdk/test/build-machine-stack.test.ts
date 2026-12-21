@@ -1,6 +1,11 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { BuildMachineStack } from '../lib/build-machine-stack';
-import { FixtureStack, TEST_ENV, createTestApp } from './helpers';
+import {
+  FixtureStack,
+  TEST_ENV,
+  createTestApp,
+  expectLambdaRuntime,
+} from './helpers';
 
 describe('BuildMachineStack', () => {
   const app = createTestApp();
@@ -45,5 +50,15 @@ describe('BuildMachineStack', () => {
   test('creates the image-builder Lambda and custom resource', () => {
     template.resourceCountIs('AWS::Lambda::Function', 2);
     template.resourceCountIs('AWS::CloudFormation::CustomResource', 1);
+  });
+
+  test('runs the image builder on Node.js 26', () => {
+    expectLambdaRuntime(template, 'ImageBuilderFunction');
+  });
+
+  test('uses a source-addressed gateway image tag', () => {
+    template.hasResourceProperties('AWS::CloudFormation::CustomResource', {
+      gatewayImageTag: Match.stringLikeRegexp('^gateway-[a-f0-9]{64}$'),
+    });
   });
 });

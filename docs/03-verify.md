@@ -8,9 +8,10 @@ A quick end-to-end check that the deployment is genuinely working, not just "all
 
 ```bash
 curl -s https://<your-gateway-endpoint>/healthz
+curl -s https://<your-gateway-endpoint>/readyz
 ```
 
-Expect `{"status":"ok"}` or similar. If this fails, check the gateway's CloudWatch Logs group (`ClaudeGatewayStack-GatewayLogGroup...` in the console, or `aws logs tail /aws/ecs/... --follow`) for the boot sequence — a healthy boot logs config load, database migrations, then `claude gateway listening on http://0.0.0.0:8080`.
+Expect `{"status":"ok"}` or similar from both endpoints. `/healthz` is liveness; `/readyz` also checks the PostgreSQL store. If either fails, check the gateway's CloudWatch Logs group (`ClaudeGatewayStack-GatewayLogGroup...` in the console, or `aws logs tail /aws/ecs/... --follow`) for the boot sequence — a healthy boot logs config load, database migrations, then `claude gateway listening on http://0.0.0.0:8080`.
 
 ## 3.2 Admin console sign-in
 

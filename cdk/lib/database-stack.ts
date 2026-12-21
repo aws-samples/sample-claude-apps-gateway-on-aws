@@ -94,7 +94,7 @@ export class DatabaseStack extends cdk.Stack {
     });
 
     const combinerFunction = new lambda.Function(this, 'PostgresUrlCombinerFunction', {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       handler: 'index.handler',
       timeout: cdk.Duration.seconds(30),
       code: lambda.Code.fromInline(`

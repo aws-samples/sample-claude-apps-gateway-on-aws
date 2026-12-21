@@ -1,6 +1,11 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { AdminConsoleStack } from '../lib/admin-console-stack';
-import { FixtureStack, TEST_ENV, createTestApp } from './helpers';
+import {
+  FixtureStack,
+  TEST_ENV,
+  createTestApp,
+  expectLambdaRuntime,
+} from './helpers';
 
 describe('AdminConsoleStack', () => {
   const app = createTestApp();
@@ -86,5 +91,9 @@ describe('AdminConsoleStack', () => {
 
   test('exports the console endpoint', () => {
     template.hasOutput('AdminConsoleEndpoint', {});
+  });
+
+  test('runs the URL fixer on Node.js 26', () => {
+    expectLambdaRuntime(template, 'AdminConsoleUrlFixerFunction');
   });
 });

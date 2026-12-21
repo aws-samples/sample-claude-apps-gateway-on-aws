@@ -23,7 +23,7 @@ FROM public.ecr.aws/docker/library/debian:12-slim
 # you want to move to a newer gateway version -- this is the version pin the
 # deployment guide recommends keeping under your own control rather than
 # tracking "latest".
-ARG CLAUDE_CODE_VERSION=2.1.204
+ARG CLAUDE_CODE_VERSION=2.1.353
 # Anthropic's release signing key fingerprint. This is a second, independent
 # check beyond "did gpg say the signature was good" -- it confirms the key
 # itself is the one Anthropic publishes, not merely internally self-consistent.

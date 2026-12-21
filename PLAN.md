@@ -1,6 +1,6 @@
 # Implementation plan: regulated-FS deployment of the Claude apps gateway
 
-Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **in progress; 0.1 done.**
+Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **in progress; 0.1 done; 0.2 code complete, AWS/Okta verification pending.**
 
 ## Target and constraints
 
@@ -48,11 +48,28 @@ These steps come from the regulatory target rather than from a tasklog category,
 - **Verify:** `npm test` passes, and `npx cdk synth` reports nag findings as a list we triage once.
 - **Why first:** every later step adds an assertion here.
 
-**0.2 Bump the gateway version.**
-- **Change:** set `CLAUDE_CODE_VERSION` in `gateway/Dockerfile` from 2.1.204 to the current release (≥ 2.1.319).
-- **Change:** re-read the config reference changelog for breaking `gateway.yaml` changes.
-- **Verify:** the image builds. The gateway passes `/readyz`. `claude gateway --config … ` validates the YAML at boot (crash-loop otherwise). An existing device-flow sign-in still works.
+**0.2a Bump the gateway version.**
+- **Status:** code complete. The 2.1.353 image built with both cryptographic checks, booted against a fresh database, upgraded an existing database from migrations 6 to 8, and rolled back to 2.1.204 on the migrated database. Deployed Okta, CLI inference, and console checks remain pending AWS credentials.
+- **Change:** set `CLAUDE_CODE_VERSION` in `gateway/Dockerfile` from 2.1.204 to the current exact release (2.1.353 at planning time on 2026-12-20; recheck `https://downloads.claude.ai/claude-code-releases/latest` when implementing). Minimum remains 2.1.319. Keep the Dockerfile pin exact, never `latest`.
+- **Change:** review the [Claude Code changelog](https://code.claude.com/docs/en/changelog.md) for every release from 2.1.205 through the chosen pin, plus the current [gateway configuration reference](https://code.claude.com/docs/en/claude-apps-gateway-config.md) and [deployment/upgrade guide](https://code.claude.com/docs/en/claude-apps-gateway-deploy.md). Record relevant schema and upgrade changes in the PR. In particular, keep the Okta `oidc.scopes` list complete (it is a full override), keep `oidc.userinfo_fallback: true`, and keep policies under `cli`. Do not add newer version-gated keys in this step. Empty entries in `admin_groups` and policy matchers have failed boot since 2.1.232, so the existing non-empty values are part of the boot test.
+- **Change:** ensure the new binary is actually rolled out. The build machine previously pushed mutable `:latest` tags and returned an unchanged image URI, which need not update the ECS service. Tag the gateway image with a source/build identifier (0.13 later moves this to digest deployment) so `gatewayImageUri` changes when the binary changes.
+- **Verify:** build through the existing x86_64 build-machine path (or an x86_64 Linux Docker host), preserving the GPG fingerprint and manifest-SHA256 checks. `claude --version` reports the chosen pin.
+- **Verify:** start against the dev database and existing config. `claude gateway --config /tmp/gateway-resolved.yaml` accepts the YAML, migrations finish, and both `/healthz` (liveness) and `/readyz` (store-aware readiness) return 200. Confirm ECS replaced the old tasks and the running task uses the new image.
+- **Verify:** an existing Okta device-flow sign-in still works for a normal user and an admin. A CLI inference call, admin-console sign-in, and an admin API call using the admin's gateway token still succeed. Logs show no config validation errors or crash loop.
+- **Change:** update the pin in `.kiro/steering/tech.md`, and update `docs/02-deploy.md` and `docs/03-verify.md` so post-deploy checks cover both `/healthz` (liveness) and `/readyz` (store-aware readiness) without changing the ECS probe path; that change belongs to 0.10.
+- **Rollback:** snapshot Aurora before the first boot on the new pin because the gateway self-migrates at startup. Migrations are append-only and the old binary ignores newer migration rows, but rollback revalidates `gateway.yaml` with the older schema; roll back the image pin and tag without adding any newer config key.
 - **Unblocks:** `assume_role` (2.1.281), `resource_attributes` (2.1.281), `private_key_jwt` (2.1.284), `upstream_request_id` (2.1.295), JSON log format (2.1.319).
+
+**0.2b Move the Node.js toolchain and app-owned Lambda runtimes to 26** [G13].
+- **Status:** code complete. Node.js 26.15.1, CDK 2.279.0 and CLI 2.1151.0 pass `npm ci`, 34 tests, `npx tsc --noEmit`, and synth/cdk-nag. Deployed custom-resource checks remain pending AWS credentials.
+- **Why:** Node.js 20 is already EOL and Node.js 22 reaches EOL on 2027-04-30. Node.js 26 is LTS through 2029-04-30, and Lambda supports `nodejs26.x` on Amazon Linux 2023. Keep the developer toolchain, type definitions and deployed custom-resource runtimes on the same major so tests exercise the production runtime.
+- **Change:** declare Node.js 26 for local/CDK work in `cdk/package.json` using `devEngines.runtime` with `onFail: error` (not advisory `engines` alone), and add `cdk/.nvmrc` containing `26`. Update `docs/01-prerequisites.md` and `.kiro/steering/tech.md`. Replace `@types/node` 22.10.5 with the current exact 26.x patch (26.6.12 at planning time) and regenerate `package-lock.json` under Node.js 26.
+- **Change:** upgrade `aws-cdk-lib` and the CDK CLI from their current pins. `aws-cdk-lib` 2.261.0 has no `Runtime.NODEJS_26_X`; 2.277.0 is the first checked release that exposes it (2.279.0 and CLI 2.1151.0 are current at planning time). Pin the chosen pair, review the upgrade diff, and regenerate the lockfile rather than mixing an old library with a new CLI.
+- **Change:** set `lambda.Runtime.NODEJS_26_X` on the six app-owned Lambdas: the database URL combiner, image builder, gateway URL fixer, admin-console URL fixer, VPN certificate generator and VPN profile assembler. Update the runtime wording in `cdk/lib/compliance.ts`.
+- **Scope note:** CDK's `customResources.Provider` creates its own framework Lambda using CDK's `determineLatestNodeRuntime`; in 2.279.0 its fallback is Node.js 24, with regional CDK data able to select a different value. Inspect the synthesized/deployed runtime rather than claiming that CDK-managed function is on 26. If all functions, including provider-framework functions, must be on 26, resolve a supported CDK override as part of this step or record an explicit exception.
+- **Test:** extend the stack assertions to check `Runtime: nodejs26.x` on each app-owned function (filter by logical resource, since provider-framework functions share the stack). Under Node.js 26, run `npm ci`, `npm test`, `npx tsc --noEmit`, and `npx cdk synth` with placeholder context. Triage any CDK-upgrade or cdk-nag diff instead of adding suppressions.
+- **Verify:** deploy to the dev account and exercise every changed path: database custom resource, image build, both URL fixers, and both VPN custom resources. Confirm each app-owned function runs on `nodejs26.x` and completes without runtime errors. Run the 0.2a gateway checks again if the two steps land together.
+- **Why separate from 0.2a:** land this as its own change where possible, so a gateway regression and a CDK/runtime regression can be diagnosed independently.
 
 **0.3 Create customer-managed KMS keys** (new `KeysStack`), with rotation on and RETAIN removal.
 
@@ -458,7 +475,7 @@ Developer identity comes from Entra at the application layer (gateway OIDC). Wit
 ## Suggested order and dependencies
 
 ```
-0.1 → 0.2 → 0.3 ─┬→ 0.14 (EU residency) → 0.9, 0.11, 0.12, 0.13
+0.1 → 0.2a, 0.2b → 0.3 ─┬→ 0.14 (EU residency) → 0.9, 0.11, 0.12, 0.13
                  ├→ 0.6a–e (connectivity) → 0.4, 0.5, 0.7, (0.8), 0.10
                  ├→ A1 → A2 → A3 → A4 → (A5) → A6 → A7 → A8
                  ├→ B1 → B2 → B3 → B4 → B5 → B6 → B7 → B8
@@ -472,7 +489,8 @@ Developer identity comes from Entra at the application layer (gateway OIDC). Wit
 
 **Quick wins** that can land in the first change, independent of decisions:
 - 0.1 test harness and cdk-nag
-- 0.2 version bump
+- 0.2a gateway version bump
+- 0.2b Node.js 26 toolchain and app-owned Lambda runtime bump
 - A3 hardcoded admin group
 - 0.12 log retention
 - B1 console audit logging

@@ -26,7 +26,7 @@ npx cdk deploy --all \
   -c adminOktaGroupName=claude-gateway-admins
 ```
 
-This builds and pushes two container images (the gateway and the admin console) on a temporary Linux x86_64 EC2 instance this deployment provisions for exactly that purpose — not locally on your machine — because the gateway's own Dockerfile downloads an x86_64-only binary; building it locally on an Apple Silicon Mac produces an image Fargate can't run at all. That instance is torn down automatically once the images are pushed. The full deploy order is: the network stack (VPC, subnets, NAT Gateway, security groups), the database stack (Aurora Serverless v2 Postgres), the secrets stack, the build-machine stack, the gateway stack, the admin console stack, and the VPN stack. Expect this to take 25–35 minutes — most of it Aurora cluster creation, the build machine's Docker build/push cycle, and the two ECS Express Mode services provisioning their load balancers.
+This builds and pushes two container images (the gateway and the admin console) on a temporary Linux x86_64 EC2 instance this deployment provisions for exactly that purpose — not locally on your machine — because the gateway's own Dockerfile downloads an x86_64-only binary; building it locally on an Apple Silicon Mac produces an image Fargate can't run at all. That instance is torn down automatically once the images are pushed. The gateway image tag is derived from the gateway source hash, so changing the Dockerfile, binary pin, or gateway config changes the image URI and makes CloudFormation replace the gateway tasks on redeploy. The full deploy order is: the network stack (VPC, subnets, NAT Gateway, security groups), the database stack (Aurora Serverless v2 Postgres), the secrets stack, the build-machine stack, the gateway stack, the admin console stack, and the VPN stack. Expect this to take 25–35 minutes — most of it Aurora cluster creation, the build machine's Docker build/push cycle, and the two ECS Express Mode services provisioning their load balancers.
 
 The real Okta client secret is a required parameter here, passed the same way as `oidcIssuer` and `oidcClientId`, because the gateway validates its full configuration schema at boot and treats `client_secret` as required — an earlier design that deployed with an empty placeholder secret and asked you to fill it in afterward caused the gateway to crash-loop on every launch attempt, since ECS Express Mode gives up and CloudFormation rolls back the whole stack before there's ever a chance to patch it in.
 
@@ -89,7 +89,10 @@ That's Okta telling you exactly what's wrong — the URL above must be entered v
 
 ```bash
 curl -s https://<your-gateway-endpoint>/healthz
+curl -s https://<your-gateway-endpoint>/readyz
 ```
+
+`/healthz` is the liveness check. `/readyz` also verifies that the gateway can reach PostgreSQL, so both must succeed before sign-in will work.
 
 ## 2.6 Done
 

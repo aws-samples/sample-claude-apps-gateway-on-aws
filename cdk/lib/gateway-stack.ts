@@ -216,7 +216,7 @@ export class GatewayStack extends cdk.Stack {
     }));
 
     const urlFixerFunction = new nodejsLambda.NodejsFunction(this, 'GatewayUrlFixerFunction', {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       entry: path.join(__dirname, 'lambda', 'gateway-url-fixer.ts'),
       handler: 'handler',
       role: urlFixerRole,

@@ -3,6 +3,7 @@
 ```text
 .
 ├── cdk/                        # AWS CDK v2 TypeScript app
+│   ├── .nvmrc                  # Node.js 26 major for nvm
 │   ├── bin/app.ts              # Composition root: creates and wires all 7 stacks
 │   ├── lib/
 │   │   ├── network-stack.ts    # VPC, public/private subnets, NAT, security groups, VPC endpoints

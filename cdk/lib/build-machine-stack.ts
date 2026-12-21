@@ -123,11 +123,13 @@ export class BuildMachineStack extends cdk.Stack {
     // Custom Resource: waits for the instance to register with SSM, then
     // runs the actual build/push via ssm:SendCommand (not SSH -- there is
     // no key pair on this instance), polling until the command finishes.
-    // Both image URIs (with content-addressed tags) come back as Custom
-    // Resource output data, so gateway-stack.ts and admin-console-stack.ts
-    // can reference the exact images this build produced.
+    // Both image URIs come back as Custom Resource output data. The gateway
+    // URI uses a source-addressed tag: passing an unchanged `repo:latest`
+    // to GatewayStack would not make CloudFormation roll the ECS service.
+    // The console keeps its existing tag until 0.13 moves both images to
+    // digest references.
     const builderFunction = new lambda.Function(this, 'ImageBuilderFunction', {
-      runtime: lambda.Runtime.NODEJS_20_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       handler: 'index.handler',
       timeout: cdk.Duration.minutes(14),
       code: lambda.Code.fromInline(`
@@ -198,13 +200,13 @@ export class BuildMachineStack extends cdk.Stack {
             instanceId, region, accountId,
             gatewaySourceBucket, gatewaySourceKey,
             adminConsoleSourceBucket, adminConsoleSourceKey,
-            gatewayRepoUri, adminConsoleRepoUri,
+            gatewayRepoUri, adminConsoleRepoUri, gatewayImageTag,
           } = event.ResourceProperties;
 
           await waitForSsm(instanceId);
 
           const ecrHost = \`\${accountId}.dkr.ecr.\${region}.amazonaws.com\`;
-          const gatewayTag = \`\${gatewayRepoUri}:latest\`;
+          const gatewayTag = \`\${gatewayRepoUri}:\${gatewayImageTag}\`;
           const consoleTag = \`\${adminConsoleRepoUri}:latest\`;
 
           await runCommand(instanceId, [
@@ -263,6 +265,7 @@ export class BuildMachineStack extends cdk.Stack {
         adminConsoleSourceKey: adminConsoleSource.s3ObjectKey,
         gatewayRepoUri: gatewayRepo.repositoryUri,
         adminConsoleRepoUri: adminConsoleRepo.repositoryUri,
+        gatewayImageTag: `gateway-${gatewaySource.assetHash}`,
       },
     });
     builder.node.addDependency(buildInstance);

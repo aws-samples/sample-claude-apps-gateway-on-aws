@@ -1,6 +1,11 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { GatewayStack } from '../lib/gateway-stack';
-import { FixtureStack, TEST_ENV, createTestApp } from './helpers';
+import {
+  FixtureStack,
+  TEST_ENV,
+  createTestApp,
+  expectLambdaRuntime,
+} from './helpers';
 
 describe('GatewayStack', () => {
   const app = createTestApp();
@@ -110,5 +115,9 @@ describe('GatewayStack', () => {
   test('exports the gateway endpoint and service ARN', () => {
     template.hasOutput('GatewayEndpoint', {});
     template.hasOutput('GatewayServiceArn', {});
+  });
+
+  test('runs the URL fixer on Node.js 26', () => {
+    expectLambdaRuntime(template, 'GatewayUrlFixerFunction');
   });
 });

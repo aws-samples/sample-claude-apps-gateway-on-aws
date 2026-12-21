@@ -2,9 +2,9 @@
 
 ## Stack
 
-- **Infrastructure**: AWS CDK v2 in TypeScript (`aws-cdk-lib` 2.261.0, CDK CLI 2.1130.0), strict TypeScript, CommonJS, target ES2022. Lambda handlers run on Node.js 20; custom-resource handlers are bundled with `NodejsFunction`/esbuild.
+- **Infrastructure**: AWS CDK v2 in TypeScript (`aws-cdk-lib` 2.279.0, CDK CLI 2.1151.0), strict TypeScript, CommonJS, target ES2022. App-owned Lambda handlers run on Node.js 26; custom-resource handlers are bundled with `NodejsFunction`/esbuild. CDK provider-framework functions use the CDK-selected runtime (Node.js 24 in the current synth).
 - **AWS services**: ECS Express Mode (`CfnExpressGatewayService` L1), Fargate, Aurora Serverless v2 PostgreSQL 16.6, Secrets Manager, ECR, EC2, Client VPN, ACM, CloudWatch Logs, Bedrock, and Lambda-backed custom resources.
-- **Gateway image**: Debian 12 slim with the pinned `claude` binary (`CLAUDE_CODE_VERSION` in `gateway/Dockerfile`, currently 2.1.204). The build verifies Anthropic's GPG signing-key fingerprint and the binary SHA256 against the signed release manifest. Keep this verification intact and bump versions deliberately.
+- **Gateway image**: Debian 12 slim with the pinned `claude` binary (`CLAUDE_CODE_VERSION` in `gateway/Dockerfile`, currently 2.1.353). The build verifies Anthropic's GPG signing-key fingerprint and the binary SHA256 against the signed release manifest. Keep this verification intact and bump versions deliberately.
 - **Admin console**: Python 3.12, FastAPI, Starlette sessions, Jinja2 server-rendered templates, Uvicorn, httpx async client, pydantic-settings, and boto3. Dependencies are exactly pinned in `requirements.txt`.
 - **UI assets**: static Cloudscape CSS and vanilla browser JavaScript; no frontend build toolchain.
 
@@ -18,7 +18,7 @@ npm install
 npm run build          # tsc
 npm run watch          # tsc -w
 npx tsc --noEmit       # required pre-PR type check
-npx cdk synth --all \
+npx cdk synth \
   -c oidcIssuer=https://example.okta.com \
   -c oidcClientId=placeholder \
   -c oidcClientSecret=placeholder
@@ -40,7 +40,7 @@ SESSION_SECRET_KEY=local-dev GATEWAY_BASE_URL=https://<gateway-endpoint> python 
 curl http://localhost:8080/healthz
 ```
 
-Container validation follows `CONTRIBUTING.md`: build the changed image, run it, and hit `/healthz`. For example, `docker build -t admin-console admin-console` or `docker build -t gateway gateway` from the repo root.
+Container validation follows `CONTRIBUTING.md`: build the changed image, run it, and hit `/healthz`. For the gateway, also hit `/readyz` against a reachable PostgreSQL store because `/healthz` alone does not test store readiness. For example, `docker build -t admin-console admin-console` or `docker build -t gateway gateway` from the repo root.
 
 ## Code conventions
 
