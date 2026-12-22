@@ -102,6 +102,7 @@ Still unread: config reference chars 0-40k, deploy page `#logs` (audit event sch
 | G11 | open | `gateway.yaml` list/boolean settings can't come from `${VAR}`; IdP profile switching needs the entrypoint `sed` pattern. | `gateway/entrypoint.sh` |
 | G12 | done | Added `cdk/test/` with one snapshot-free Jest assertion test per stack (34 tests), plus cdk-nag `AwsSolutions` and `NIST.800.53.R5` packs on synth. Current findings are acknowledged with reasons in `cdk/lib/compliance.ts`. | `cdk/test/`, `cdk/lib/compliance.ts` |
 | G13 | open | App-owned custom-resource Lambdas now run on Node.js 26; CDK provider-framework Lambdas remain CDK-selected (Node.js 24 at current synth). Remaining hardening: Lambda VPC/DLQ/concurrency, VPC flow logs and default-SG lockdown, builder EBS encryption/monitoring, Secrets Manager rotation, RDS enhanced monitoring/AWS Backup/IAM auth. Each acknowledgment in `compliance.ts` records the reason and its finding. | `cdk/lib/compliance.ts`, all stacks |
+| G14 | open | CloudFormation's bundled validation rules in aws-cdk-lib 2.279.0 do not recognize Aurora PostgreSQL 16.16; E9006 is acknowledged in `compliance.ts`. Remove when the CDK/CloudFormation rule set includes 16.16. | `cdk/lib/compliance.ts`, `cdk/lib/database-stack.ts` |
 
 Plan: see [PLAN.md](PLAN.md).
 

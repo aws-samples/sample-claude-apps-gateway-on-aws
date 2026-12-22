@@ -46,7 +46,10 @@ export class DatabaseStack extends cdk.Stack {
 
     this.cluster = new rds.DatabaseCluster(this, 'GatewayDatabase', {
       engine: rds.DatabaseClusterEngine.auroraPostgres({
-        version: rds.AuroraPostgresEngineVersion.VER_16_6,
+        // Aurora 16.16 is available in RDS before aws-cdk-lib 2.279.0
+        // exposes a VER_16_16 constant. Keep the version explicit until
+        // the pinned CDK version catches up with the engine release.
+        version: rds.AuroraPostgresEngineVersion.of('16.16', '16'),
       }),
       vpc: props.vpc,
       subnetGroup,

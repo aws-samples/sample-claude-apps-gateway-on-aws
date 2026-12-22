@@ -183,6 +183,11 @@ export function applyComplianceSuppressions(stacks: ComplianceStacks): void {
       reason:
         'The cluster is in private subnets with no public route. PLAN 0.9 hardens the cluster.',
     },
+    {
+      id: 'CloudFormation-Validate::E9006',
+      reason:
+        'Aurora PostgreSQL 16.16 is available in the target regions, but the bundled CloudFormation validation rules predate it. TASKLOG G14 tracks removing this acknowledgment.',
+    },
   ]);
 
   acknowledge(stacks.secrets, secretsBaseline);

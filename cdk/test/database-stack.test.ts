@@ -17,10 +17,10 @@ describe('DatabaseStack', () => {
   });
   const template = Template.fromStack(stack);
 
-  test('creates an Aurora PostgreSQL 16.6 serverless v2 cluster', () => {
+  test('creates an Aurora PostgreSQL 16.16 serverless v2 cluster', () => {
     template.hasResourceProperties('AWS::RDS::DBCluster', {
       Engine: 'aurora-postgresql',
-      EngineVersion: '16.6',
+      EngineVersion: '16.16',
       DatabaseName: 'claude_gateway',
       StorageEncrypted: true,
       ServerlessV2ScalingConfiguration: {
