@@ -89,7 +89,7 @@ Still unread: config reference chars 0-40k, deploy page `#logs` (audit event sch
 
 | # | Status | Item | Where |
 |---|---|---|---|
-| G1 | done | Gateway pinned to 2.1.353. Local verification covered the signed/checksummed image, fresh-database boot, migration 6→8 upgrade from 2.1.204, and rollback with the newer migration rows. Deployed Okta/CLI/console checks remain in PLAN 0.2a. | `gateway/Dockerfile` `CLAUDE_CODE_VERSION` |
+| G1 | done | Gateway pinned to 2.1.353. Local verification covered the signed/checksummed image, fresh-database boot, migration 6→8 upgrade from 2.1.204, and rollback with the newer migration rows. The AWS deployment smoke test passed; Okta/Entra sign-in, CLI inference, and admin API checks are deferred until an IdP is available. | `gateway/Dockerfile` `CLAUDE_CODE_VERSION` |
 | G2 | open | Admin console on public subnets (internet-facing ALB); build machine in a public subnet with public IP. Conflicts with "nothing public except VPN". | `admin-console-stack.ts`, `bin/app.ts`, `build-machine-stack.ts:107` |
 | G3 | open | Client VPN uses one shared client cert/key (10-year CA) in the `.ovpn` profile: no per-user identity, connection logging disabled, authorization rule = whole VPC CIDR for everyone. | `vpn-stack.ts`, `lambda/vpn-cert-generator.ts` |
 | G4 | open | Static admin credential `admin.write_keys: cli-verification` stays active, audits as `admin-key:cli-verification`. | `gateway.yaml`, `secrets-stack.ts` |

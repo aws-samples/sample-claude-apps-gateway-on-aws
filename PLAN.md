@@ -1,6 +1,6 @@
 # Implementation plan: regulated-FS deployment of the Claude apps gateway
 
-Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **in progress; 0.1 done; 0.2 code complete, AWS/Okta verification pending.**
+Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **in progress; 0.1 done; 0.2 done (AWS deployment smoke test passed; Okta/Entra authentication and inference checks deferred).**
 
 ## Target and constraints
 
@@ -49,7 +49,7 @@ These steps come from the regulatory target rather than from a tasklog category,
 - **Why first:** every later step adds an assertion here.
 
 **0.2a Bump the gateway version.**
-- **Status:** code complete. The 2.1.353 image built with both cryptographic checks, booted against a fresh database, upgraded an existing database from migrations 6 to 8, and rolled back to 2.1.204 on the migrated database. Deployed Okta, CLI inference, and console checks remain pending AWS credentials.
+- **Status:** done; IdP-dependent checks deferred. The 2.1.353 image built with both cryptographic checks, booted against a fresh database, upgraded an existing database from migrations 6 to 8, and rolled back to 2.1.204 on the migrated database. A 2026-12-23 AWS smoke test deployed all seven stacks in `us-east-1` with placeholder OIDC values, confirmed gateway boot/migrations and healthy ECS targets, and was then torn down. Okta/Entra device-flow sign-in, CLI inference, admin-console sign-in, and admin API checks are deferred until an IdP is available.
 - **Change:** set `CLAUDE_CODE_VERSION` in `gateway/Dockerfile` from 2.1.204 to the current exact release (2.1.353 at planning time on 2026-12-20; recheck `https://downloads.claude.ai/claude-code-releases/latest` when implementing). Minimum remains 2.1.319. Keep the Dockerfile pin exact, never `latest`.
 - **Change:** review the [Claude Code changelog](https://code.claude.com/docs/en/changelog.md) for every release from 2.1.205 through the chosen pin, plus the current [gateway configuration reference](https://code.claude.com/docs/en/claude-apps-gateway-config.md) and [deployment/upgrade guide](https://code.claude.com/docs/en/claude-apps-gateway-deploy.md). Record relevant schema and upgrade changes in the PR. In particular, keep the Okta `oidc.scopes` list complete (it is a full override), keep `oidc.userinfo_fallback: true`, and keep policies under `cli`. Do not add newer version-gated keys in this step. Empty entries in `admin_groups` and policy matchers have failed boot since 2.1.232, so the existing non-empty values are part of the boot test.
 - **Change:** ensure the new binary is actually rolled out. The build machine previously pushed mutable `:latest` tags and returned an unchanged image URI, which need not update the ECS service. Tag the gateway image with a source/build identifier (0.13 later moves this to digest deployment) so `gatewayImageUri` changes when the binary changes.
@@ -61,7 +61,7 @@ These steps come from the regulatory target rather than from a tasklog category,
 - **Unblocks:** `assume_role` (2.1.281), `resource_attributes` (2.1.281), `private_key_jwt` (2.1.284), `upstream_request_id` (2.1.295), JSON log format (2.1.319).
 
 **0.2b Move the Node.js toolchain and app-owned Lambda runtimes to 26** [G13].
-- **Status:** code complete. Node.js 26.15.1, CDK 2.279.0 and CLI 2.1151.0 pass `npm ci`, 34 tests, `npx tsc --noEmit`, and synth/cdk-nag. Deployed custom-resource checks remain pending AWS credentials.
+- **Status:** done. Node.js 26.15.1, CDK 2.279.0 and CLI 2.1151.0 pass `npm ci`, 36 tests, `npx tsc --noEmit`, and synth/cdk-nag. The 2026-12-23 AWS smoke test deployed every changed path and confirmed all six app-owned Lambdas run on `nodejs26.x`; CDK provider-framework functions remain on `nodejs24.x`. The smoke test also caught and fixed the `https://https://` URL construction bug, with regression tests added. IdP-dependent checks are deferred with 0.2a.
 - **Why:** Node.js 20 is already EOL and Node.js 22 reaches EOL on 2027-04-30. Node.js 26 is LTS through 2029-04-30, and Lambda supports `nodejs26.x` on Amazon Linux 2023. Keep the developer toolchain, type definitions and deployed custom-resource runtimes on the same major so tests exercise the production runtime.
 - **Change:** declare Node.js 26 for local/CDK work in `cdk/package.json` using `devEngines.runtime` with `onFail: error` (not advisory `engines` alone), and add `cdk/.nvmrc` containing `26`. Update `docs/01-prerequisites.md` and `.kiro/steering/tech.md`. Replace `@types/node` 22.10.5 with the current exact 26.x patch (26.6.12 at planning time) and regenerate `package-lock.json` under Node.js 26.
 - **Change:** upgrade `aws-cdk-lib` and the CDK CLI from their current pins. `aws-cdk-lib` 2.261.0 has no `Runtime.NODEJS_26_X`; 2.277.0 is the first checked release that exposes it (2.279.0 and CLI 2.1151.0 are current at planning time). Pin the chosen pair, review the upgrade diff, and regenerate the lockfile rather than mixing an old library with a new CLI.
