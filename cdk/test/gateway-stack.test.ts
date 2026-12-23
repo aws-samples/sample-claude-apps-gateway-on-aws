@@ -112,6 +112,19 @@ describe('GatewayStack', () => {
     });
   });
 
+  test('passes the Express endpoint URL through without adding another scheme', () => {
+    const endpointAttribute = {
+      'Fn::GetAtt': Match.arrayEquals([
+        Match.stringLikeRegexp('GatewayService'),
+        'Endpoint',
+      ]),
+    };
+    template.hasResourceProperties('AWS::CloudFormation::CustomResource', {
+      realPublicUrl: endpointAttribute,
+    });
+    template.hasOutput('GatewayEndpoint', { Value: endpointAttribute });
+  });
+
   test('exports the gateway endpoint and service ARN', () => {
     template.hasOutput('GatewayEndpoint', {});
     template.hasOutput('GatewayServiceArn', {});

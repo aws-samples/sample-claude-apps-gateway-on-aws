@@ -242,7 +242,9 @@ export class GatewayStack extends cdk.Stack {
       serviceToken: urlFixerProvider.serviceToken,
       properties: {
         serviceArn: service.attrServiceArn,
-        realPublicUrl: cdk.Fn.sub('https://${Endpoint}', { Endpoint: service.attrEndpoint }),
+        // attrEndpoint already includes the https:// scheme. Prepending it
+        // again produces https://https://... and breaks OIDC redirects.
+        realPublicUrl: service.attrEndpoint,
         // Forces this custom resource to re-run on every deploy, not just
         // when serviceArn/realPublicUrl themselves change (they don't --
         // Express Mode's endpoint hostname is stable across redeploys).
@@ -261,7 +263,7 @@ export class GatewayStack extends cdk.Stack {
     }).node.addDependency(service);
 
     new cdk.CfnOutput(this, 'GatewayEndpoint', {
-      value: `https://${service.attrEndpoint}`,
+      value: service.attrEndpoint,
       description: "The gateway's real, unpredictable ECS Express Mode ingress hostname. Set forceLoginGatewayUrl to this in managed-settings.json on developer machines (see docs/03-verify.md).",
     });
     new cdk.CfnOutput(this, 'GatewayServiceArn', {

@@ -17,7 +17,7 @@ describe('AdminConsoleStack', () => {
     publicSubnets: fixture.vpc.publicSubnets,
     gatewayServiceArn:
       'arn:aws:ecs:us-east-2:123456789012:express-gateway-service/gateway/abcdef',
-    gatewayEndpoint: 'gateway.example.com',
+    gatewayEndpoint: 'https://gateway.example.com',
     gatewayTaskRoleArn: 'arn:aws:iam::123456789012:role/gateway-task',
     gatewayExecutionRoleArn: 'arn:aws:iam::123456789012:role/gateway-execution',
     gatewayTaskDefinitionFamily: 'default-gateway',
@@ -87,6 +87,19 @@ describe('AdminConsoleStack', () => {
     template.hasResourceProperties('AWS::Logs::LogGroup', {
       RetentionInDays: 14,
     });
+  });
+
+  test('passes Express endpoint URLs through without adding another scheme', () => {
+    const endpointAttribute = {
+      'Fn::GetAtt': Match.arrayEquals([
+        Match.stringLikeRegexp('AdminConsoleService'),
+        'Endpoint',
+      ]),
+    };
+    template.hasResourceProperties('AWS::CloudFormation::CustomResource', {
+      realPublicUrl: endpointAttribute,
+    });
+    template.hasOutput('AdminConsoleEndpoint', { Value: endpointAttribute });
   });
 
   test('exports the console endpoint', () => {

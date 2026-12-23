@@ -15,6 +15,8 @@ export interface AdminConsoleStackProps extends cdk.StackProps {
   readonly adminConsoleSecurityGroup: ec2.SecurityGroup;
   readonly publicSubnets: ec2.ISubnet[];
   readonly gatewayServiceArn: string;
+  // ECS Express Mode's Endpoint attribute already includes the https://
+  // scheme, so consumers must use this value verbatim.
   readonly gatewayEndpoint: string;
   readonly gatewayTaskRoleArn: string;
   readonly gatewayExecutionRoleArn: string;
@@ -172,7 +174,8 @@ export class AdminConsoleStack extends cdk.Stack {
           // Placeholder; corrected the same way as the gateway's own
           // GATEWAY_PUBLIC_URL -- see the Custom Resource below.
           { name: 'PUBLIC_URL', value: 'https://placeholder.invalid' },
-          { name: 'GATEWAY_BASE_URL', value: `https://${props.gatewayEndpoint}` },
+          // gatewayEndpoint already includes the https:// scheme.
+          { name: 'GATEWAY_BASE_URL', value: props.gatewayEndpoint },
           { name: 'GATEWAY_SERVICE_ARN', value: props.gatewayServiceArn },
           { name: 'AWS_REGION', value: cdk.Aws.REGION },
         ],
@@ -231,7 +234,8 @@ export class AdminConsoleStack extends cdk.Stack {
       serviceToken: urlFixerProvider.serviceToken,
       properties: {
         serviceArn: service.attrServiceArn,
-        realPublicUrl: cdk.Fn.sub('https://${Endpoint}', { Endpoint: service.attrEndpoint }),
+        // attrEndpoint already includes the https:// scheme.
+        realPublicUrl: service.attrEndpoint,
         // Forces this custom resource to re-run on every deploy -- see the
         // matching comment in gateway-stack.ts's GatewayUrlFixer for why
         // this is required, not optional, on redeploys that only change
@@ -241,7 +245,7 @@ export class AdminConsoleStack extends cdk.Stack {
     }).node.addDependency(service);
 
     new cdk.CfnOutput(this, 'AdminConsoleEndpoint', {
-      value: `https://${service.attrEndpoint}`,
+      value: service.attrEndpoint,
       description: 'The admin console URL. Publicly reachable; access is gated by Okta group membership, not network placement.',
     });
   }
