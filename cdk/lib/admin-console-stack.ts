@@ -9,6 +9,7 @@ import * as nodejsLambda from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as customResources from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 import * as path from 'path';
+import { ADMIN_CONSOLE_LOG_GROUP_NAME } from './log-group-names';
 
 export interface AdminConsoleStackProps extends cdk.StackProps {
   readonly vpc: ec2.Vpc;
@@ -134,6 +135,9 @@ export class AdminConsoleStack extends cdk.Stack {
     });
 
     const logGroup = new logs.LogGroup(this, 'AdminConsoleLogGroup', {
+      // Stable name for the same reason as gateway-stack.ts: the audit key
+      // policy scopes its CloudWatch Logs grant to this exact ARN.
+      logGroupName: ADMIN_CONSOLE_LOG_GROUP_NAME,
       retention: logs.RetentionDays.TWO_WEEKS,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });

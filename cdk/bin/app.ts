@@ -2,6 +2,11 @@
 import 'source-map-support/register';
 import * as cdk from 'aws-cdk-lib';
 import { NetworkStack } from '../lib/network-stack';
+import { KeysStack } from '../lib/keys-stack';
+import {
+  ADMIN_CONSOLE_LOG_GROUP_NAME,
+  GATEWAY_LOG_GROUP_NAME,
+} from '../lib/log-group-names';
 import { DatabaseStack } from '../lib/database-stack';
 import { SecretsStack } from '../lib/secrets-stack';
 import { BuildMachineStack } from '../lib/build-machine-stack';
@@ -64,6 +69,20 @@ if (!oidcClientSecretRaw) {
 const oidcClientSecretValue = cdk.SecretValue.unsafePlainText(oidcClientSecretRaw);
 
 const network = new NetworkStack(app, 'ClaudeGatewayNetworkStack', { env });
+
+// Customer-managed keys are created before the services that will use them.
+// 0.3 creates only the keys and their access boundaries; later steps attach
+// them to Aurora, Secrets Manager, ECR, log groups, CloudTrail and Bedrock
+// invocation logging. The audit key's CloudWatch Logs grant is scoped to
+// the stable log group names in log-group-names.ts; 0.6c and C6 add the
+// tunnel and OTEL log groups to that list.
+const keys = new KeysStack(app, 'ClaudeGatewayKeysStack', {
+  env,
+  auditLogGroupNames: [
+    GATEWAY_LOG_GROUP_NAME,
+    ADMIN_CONSOLE_LOG_GROUP_NAME,
+  ],
+});
 
 const database = new DatabaseStack(app, 'ClaudeGatewayDatabaseStack', {
   env,

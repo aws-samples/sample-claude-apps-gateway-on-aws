@@ -1,6 +1,6 @@
 # Implementation plan: regulated-FS deployment of the Claude apps gateway
 
-Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **in progress; 0.1 done; 0.2 done (AWS deployment smoke test passed; Okta/Entra authentication and inference checks deferred).**
+Source: findings in [TASKLOG.md](TASKLOG.md) (A–F, G) plus a read of the CDK stacks. Status: **in progress; 0.1 done; 0.2 done (AWS deployment smoke test passed; Okta/Entra authentication and inference checks deferred); 0.3 done (keys created; service attachment comes in the later steps).**
 
 ## Target and constraints
 
@@ -72,6 +72,7 @@ These steps come from the regulatory target rather than from a tasklog category,
 - **Why separate from 0.2a:** land this as its own change where possible, so a gateway regression and a CDK/runtime regression can be diagnosed independently.
 
 **0.3 Create customer-managed KMS keys** (new `KeysStack`), with rotation on and RETAIN removal.
+- **Status:** done. `KeysStack` creates the three keys with rotation and RETAIN and exposes their ARNs. The audit key's CloudWatch Logs grant is scoped to the gateway and console log-group ARNs, using the stable names in `log-group-names.ts`; 0.6c and C6 extend it to the tunnel and OTEL log groups. Consumers attach in 0.9, 0.12, 0.13, C4 and C13.
 
 | Key | Encrypts | Who can decrypt |
 |---|---|---|

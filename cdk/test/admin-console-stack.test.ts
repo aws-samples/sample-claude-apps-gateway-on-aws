@@ -1,5 +1,6 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { AdminConsoleStack } from '../lib/admin-console-stack';
+import { ADMIN_CONSOLE_LOG_GROUP_NAME } from '../lib/log-group-names';
 import {
   FixtureStack,
   TEST_ENV,
@@ -85,6 +86,7 @@ describe('AdminConsoleStack', () => {
   test('keeps console logs for two weeks', () => {
     // PLAN.md 0.12 raises this to 400 days with the audit KMS key.
     template.hasResourceProperties('AWS::Logs::LogGroup', {
+      LogGroupName: ADMIN_CONSOLE_LOG_GROUP_NAME,
       RetentionInDays: 14,
     });
   });

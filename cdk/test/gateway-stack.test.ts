@@ -1,5 +1,6 @@
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { GatewayStack } from '../lib/gateway-stack';
+import { GATEWAY_LOG_GROUP_NAME } from '../lib/log-group-names';
 import {
   FixtureStack,
   TEST_ENV,
@@ -108,6 +109,7 @@ describe('GatewayStack', () => {
   test('keeps gateway logs for two weeks', () => {
     // PLAN.md 0.12 raises this to 400 days with the audit KMS key.
     template.hasResourceProperties('AWS::Logs::LogGroup', {
+      LogGroupName: GATEWAY_LOG_GROUP_NAME,
       RetentionInDays: 14,
     });
   });

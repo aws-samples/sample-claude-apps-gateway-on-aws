@@ -9,6 +9,7 @@ import * as customResources from 'aws-cdk-lib/custom-resources';
 import { Construct } from 'constructs';
 import * as path from 'path';
 import { GatewaySecrets } from './secrets-stack';
+import { GATEWAY_LOG_GROUP_NAME } from './log-group-names';
 
 export interface GatewayStackProps extends cdk.StackProps {
   readonly vpc: ec2.Vpc;
@@ -107,6 +108,11 @@ export class GatewayStack extends cdk.Stack {
     });
 
     const logGroup = new logs.LogGroup(this, 'GatewayLogGroup', {
+      // Stable name so the KeysStack audit key policy can scope its
+      // CloudWatch Logs grant to this exact log-group ARN (PLAN 0.3), and
+      // so Logs Insights queries and alarms do not depend on random
+      // CloudFormation suffixes.
+      logGroupName: GATEWAY_LOG_GROUP_NAME,
       retention: logs.RetentionDays.TWO_WEEKS,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });

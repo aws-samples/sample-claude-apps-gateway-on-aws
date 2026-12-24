@@ -8,11 +8,12 @@ Everything here — the container images, the IAM policies, the Okta OIDC integr
 
 ![Claude Apps Gateway on AWS architecture diagram](docs/images/claude-apps-gateway-on-aws.png)
 
-Seven CDK stacks, deployed together:
+Eight CDK stacks, deployed together:
 
 | Stack | Contents |
 |---|---|
 | `ClaudeGatewayNetworkStack` | A dedicated VPC: 2 private subnets (gateway) + 2 public subnets (admin console), 1 NAT Gateway, VPC interface endpoints for Bedrock and Secrets Manager, and the 3 security groups tying it together. |
+| `ClaudeGatewayKeysStack` | Three customer-managed KMS keys with rotation and RETAIN: `platform` (Aurora, Secrets Manager, ECR), `audit` (gateway/console/VPN tunnel/OTEL log groups and CloudTrail), and `prompt-data` (Bedrock invocation logs only, with decrypt reserved for the break-glass investigator role). |
 | `ClaudeGatewayDatabaseStack` | Aurora Serverless v2 PostgreSQL (auto-pausing, encrypted at rest), with a Lambda-backed Custom Resource that safely derives a single `postgres_url` connection secret from RDS's own auto-managed credentials. |
 | `ClaudeGatewaySecretsStack` | Generated secrets for JWT signing, the admin API write key, and console session signing. The Okta client secret is a required deploy-time parameter (`-c oidcClientSecret=...`, see [docs/02-deploy.md](docs/02-deploy.md)) — the gateway validates its config at boot and treats it as required, so it isn't a fill-in-after-deploy placeholder. |
 | `ClaudeGatewayBuildMachineStack` | A temporary Linux x86_64 EC2 instance that builds and pushes both container images, torn down automatically once the images are in ECR — this exists because the gateway's Dockerfile downloads an x86_64-only binary, and building locally on Apple Silicon produces an image Fargate can't run. |
